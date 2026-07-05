@@ -1,0 +1,31 @@
+FIF Demo App — E2E Test Scenarios
+==================================
+
+SKENARIO 1: Happy Path — Login Normal
+URL   : http://localhost:8080 -> tab "Login Demo" -> sisi SECURE
+Input : username=budi, password=password123
+Expect: HTTP 200, token diterima
+
+SKENARIO 2: Negative — Login Password Salah
+Input : username=budi, password=salah123 (sisi SECURE)
+Expect: HTTP 401, pesan generik
+
+SKENARIO 3: SQL Injection Login
+Input : username=' OR '1'='1' --  password=apapun (sisi VULNERABLE)
+Expect: HTTP 200 LOGIN BERHASIL tanpa password! (VULN) | HTTP 401 (SECURE)
+
+SKENARIO 4: IDOR
+Steps : Login budi -> tab A01 -> akses kredit ID=2 (milik Siti)
+Expect: HTTP 200 data Siti terekspos (VULN) | HTTP 403 (SECURE)
+
+SKENARIO 5: File Upload Attack
+Steps : tab "Upload Demo" -> upload file .php atau .exe
+Expect: HTTP 200 diterima (VULN) | HTTP 400 ditolak (SECURE)
+
+SKENARIO 6: Rate Limit
+Steps : tab A04/A06/A09/A10 -> Reset Password Secure -> OTP salah 6x
+Expect: ke-6: HTTP 429 Too Many Requests
+
+SKENARIO 7: Exception Handling
+Input : amount=100, divisor=0 atau divisor=abc
+Expect: Stack trace (VULN) | HTTP 400 pesan tepat (SECURE)

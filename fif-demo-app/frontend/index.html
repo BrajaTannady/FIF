@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FIF Demo App — Training OWASP</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="header">
+  <div class="header-inner">
+    <div class="logo"><span>🏍️</span><span>FIF<strong>group</strong> Demo App</span><span class="badge-training">Training Mode</span></div>
+    <div class="header-right">
+      <span id="userInfo" class="user-info hidden"></span>
+      <button id="logoutBtn" class="btn btn-outline hidden" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</header>
+<nav class="nav-tabs">
+  <button class="tab-btn active" onclick="showTab('tab-login')">🔐 Login Demo</button>
+  <button class="tab-btn" onclick="showTab('tab-idor')">🔓 A01 - Broken Access</button>
+  <button class="tab-btn" onclick="showTab('tab-injection')">💉 A05 - Injection</button>
+  <button class="tab-btn" onclick="showTab('tab-misc')">⚙️ A02 - Misconfiguration</button>
+  <button class="tab-btn" onclick="showTab('tab-other')">🔑 A04/A06/A09/A10</button>
+  <button class="tab-btn" onclick="showTab('tab-upload')">📁 Upload Demo</button>
+  <button class="tab-btn" onclick="showTab('tab-observability')">📊 Observability</button>
+</nav>
+<main class="main-content">
+
+<div id="tab-login" class="tab-content active">
+  <div class="demo-header"><h2>🔐 Demo Login — A05 SQL Injection + A07 Auth Failures</h2><p class="demo-desc">Bandingkan login <span class="vuln-tag">VULNERABLE</span> vs <span class="secure-tag">SECURE</span></p></div>
+  <div class="side-by-side">
+    <div class="demo-card vulnerable">
+      <div class="card-header vulnerable-header"><span class="icon">⚠️</span><div><h3>Login VULNERABLE</h3><small>POST /api/auth/login/vulnerable</small></div></div>
+      <div class="card-body">
+        <div class="attack-hint"><strong>🎯 Coba SQL Injection:</strong><br>Username: <code>' OR '1'='1' --</code><br>Password: <code>apapun</code></div>
+        <div class="form-group"><label>Username</label><input type="text" id="vuln-username" placeholder="' OR '1'='1' --" class="input-field"></div>
+        <div class="form-group"><label>Password</label><input type="text" id="vuln-password" placeholder="apapun" class="input-field"></div>
+        <button class="btn btn-danger full-width" onclick="loginVulnerable()">Login (Vulnerable)</button>
+        <div class="problems"><p>❌ <strong>Masalah:</strong></p><ul><li>SQL Injection bypass login</li><li>Password di-log plaintext (A09)</li><li>NIK dikembalikan di response (A04)</li><li>Pesan error bocorkan info (A07)</li></ul></div>
+      </div>
+    </div>
+    <div class="demo-card secure">
+      <div class="card-header secure-header"><span class="icon">✅</span><div><h3>Login SECURE</h3><small>POST /api/auth/login/secure</small></div></div>
+      <div class="card-body">
+        <div class="success-hint"><strong>✅ Credentials:</strong><br>Username: <code>budi</code><br>Password: <code>password123</code></div>
+        <div class="form-group"><label>Username</label><input type="text" id="secure-username" value="budi" class="input-field"></div>
+        <div class="form-group"><label>Password</label><input type="text" id="secure-password" value="password123" class="input-field"></div>
+        <button class="btn btn-success full-width" onclick="loginSecure()">Login (Secure)</button>
+        <div class="solutions"><p>✅ <strong>Perbaikan:</strong></p><ul><li>Parameterized query</li><li>Password tidak di-log</li><li>NIK tidak dikembalikan</li><li>Pesan error generik</li></ul></div>
+      </div>
+    </div>
+  </div>
+  <div class="response-section"><h4>📋 Response</h4>
+    <div class="response-grid">
+      <div><p><strong>⚠️ Vulnerable:</strong></p><pre id="vuln-response" class="response-box vuln-response">Klik Login (Vulnerable)...</pre></div>
+      <div><p><strong>✅ Secure:</strong></p><pre id="secure-response" class="response-box secure-response">Klik Login (Secure)...</pre></div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-idor" class="tab-content">
+  <div class="demo-header"><h2>🔓 A01 — Broken Access Control (IDOR)</h2><p class="demo-desc">User login bisa akses data kredit orang lain</p></div>
+  <div class="login-reminder">ℹ️ Login dulu di tab "Login Demo" agar token tersimpan</div>
+  <div class="side-by-side">
+    <div class="demo-card vulnerable">
+      <div class="card-header vulnerable-header"><span class="icon">⚠️</span><div><h3>IDOR VULNERABLE</h3><small>GET /api/vulnerable/kredit/{id}</small></div></div>
+      <div class="card-body">
+        <div class="attack-hint"><strong>🎯 Skenario:</strong><br>Login sebagai <code>budi</code> (userId=1)<br>Akses kredit ID <code>2</code> (milik siti!)</div>
+        <div class="form-group"><label>ID Kredit</label>
+          <div class="input-row"><input type="number" id="idor-vuln-id" value="2" class="input-field"><button class="btn btn-danger" onclick="getKreditVulnerable()">Akses!</button></div>
+        </div>
+        <div class="quick-ids"><small>Quick: </small>
+          <button class="btn-id" onclick="setIdAndGet('idor-vuln-id',1,true)">ID:1 (Budi)</button>
+          <button class="btn-id" onclick="setIdAndGet('idor-vuln-id',2,true)">ID:2 (Siti)</button>
+          <button class="btn-id" onclick="setIdAndGet('idor-vuln-id',3,true)">ID:3 (Budi2)</button>
+          <button class="btn-id" onclick="setIdAndGet('idor-vuln-id',4,true)">ID:4 (Siti2)</button>
+        </div>
+      </div>
+    </div>
+    <div class="demo-card secure">
+      <div class="card-header secure-header"><span class="icon">✅</span><div><h3>Access Control SECURE</h3><small>GET /api/secure/kredit/{id}</small></div></div>
+      <div class="card-body">
+        <div class="success-hint"><strong>✅ Cek kepemilikan:</strong><br>Akses data orang lain → 403 Forbidden</div>
+        <div class="form-group"><label>ID Kredit</label>
+          <div class="input-row"><input type="number" id="idor-secure-id" value="2" class="input-field"><button class="btn btn-success" onclick="getKreditSecure()">Akses!</button></div>
+        </div>
+        <div class="quick-ids"><small>Quick: </small>
+          <button class="btn-id" onclick="setIdAndGet('idor-secure-id',1,false)">ID:1 (Budi)</button>
+          <button class="btn-id" onclick="setIdAndGet('idor-secure-id',2,false)">ID:2 (Siti)</button>
+          <button class="btn-id" onclick="setIdAndGet('idor-secure-id',3,false)">ID:3 (Budi2)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="response-section"><div class="response-grid">
+    <div><pre id="idor-vuln-response" class="response-box vuln-response">Klik tombol...</pre></div>
+    <div><pre id="idor-secure-response" class="response-box secure-response">Klik tombol...</pre></div>
+  </div></div>
+</div>
+
+<div id="tab-injection" class="tab-content">
+  <div class="demo-header"><h2>💉 A05 — SQL Injection (Search)</h2></div>
+  <div class="side-by-side">
+    <div class="demo-card vulnerable">
+      <div class="card-header vulnerable-header"><span class="icon">⚠️</span><div><h3>Search VULNERABLE</h3><small>GET /api/vulnerable/search?username=</small></div></div>
+      <div class="card-body">
+        <div class="attack-payloads"><strong>🎯 Payload:</strong>
+          <div class="payload-list">
+            <button class="payload-btn" onclick="setPayload('inj-vuln-input',&quot;' OR '1'='1&quot;)">OR Bypass: <code>' OR '1'='1</code></button>
+            <button class="payload-btn" onclick="setPayload('inj-vuln-input',&quot;' OR 1=1--&quot;)">Comment: <code>' OR 1=1--</code></button>
+          </div>
+        </div>
+        <div class="form-group"><label>Search Username</label><input type="text" id="inj-vuln-input" value="budi" class="input-field mono"></div>
+        <button class="btn btn-danger full-width" onclick="searchVulnerable()">Search (Vulnerable)</button>
+      </div>
+    </div>
+    <div class="demo-card secure">
+      <div class="card-header secure-header"><span class="icon">✅</span><div><h3>Search SECURE</h3><small>GET /api/secure/search?username=</small></div></div>
+      <div class="card-body">
+        <div class="success-hint"><strong>✅ Parameterized Query:</strong><br>Payload injection diperlakukan sebagai string literal.</div>
+        <div class="form-group"><label>Search Username</label><input type="text" id="inj-secure-input" value="budi" class="input-field mono"></div>
+        <button class="btn btn-success full-width" onclick="searchSecure()">Search (Secure)</button>
+      </div>
+    </div>
+  </div>
+  <div class="response-section"><div class="response-grid">
+    <div><pre id="inj-vuln-response" class="response-box vuln-response">Coba payload SQL Injection...</pre></div>
+    <div><pre id="inj-secure-response" class="response-box secure-response">Coba search normal...</pre></div>
+  </div></div>
+</div>
+
+<div id="tab-misc" class="tab-content">
+  <div class="demo-header"><h2>⚙️ A02 — Security Misconfiguration</h2></div>
+  <div class="side-by-side">
+    <div class="demo-card vulnerable">
+      <div class="card-header vulnerable-header"><span class="icon">⚠️</span><div><h3>Debug Endpoint AKTIF</h3><small>GET /api/vulnerable/debug</small></div></div>
+      <div class="card-body">
+        <div class="attack-hint"><strong>🎯 Info yang terekspos:</strong><br>Java version, OS, DB URL, jumlah user, stack trace!</div>
+        <button class="btn btn-danger full-width" onclick="getDebugInfo()">Akses Debug Info</button>
+      </div>
+    </div>
+    <div class="demo-card secure">
+      <div class="card-header secure-header"><span class="icon">✅</span><div><h3>Debug Endpoint DISABLED</h3><small>GET /api/secure/debug</small></div></div>
+      <div class="card-body">
+        <div class="success-hint"><strong>✅ Di production:</strong><br>Debug endpoint → 404 Not Found</div>
+        <button class="btn btn-success full-width" onclick="getDebugSecure()">Akses Debug (Secure)</button>
+      </div>
+    </div>
+  </div>
+  <div class="response-section"><div class="response-grid">
+    <div><pre id="misc-vuln-response" class="response-box vuln-response">Klik tombol...</pre></div>
+    <div><pre id="misc-secure-response" class="response-box secure-response">Klik tombol...</pre></div>
+  </div></div>
+</div>
+
+<div id="tab-other" class="tab-content">
+  <div class="demo-header"><h2>🔑 A04 / A06 / A09 / A10</h2></div>
+  <div class="owasp-section">
+    <h3 class="section-title">🔐 A04 — Cryptographic Failures (User Profile)</h3>
+    <div class="side-by-side">
+      <div class="demo-card vulnerable small-card"><div class="card-header vulnerable-header"><span>⚠️</span> Profile Vulnerable</div>
+        <div class="card-body"><input type="text" id="crypto-username" value="budi" class="input-field" placeholder="username"><button class="btn btn-danger full-width mt-8" onclick="getProfileVulnerable()">Lihat Profile (Vuln)</button></div></div>
+      <div class="demo-card secure small-card"><div class="card-header secure-header"><span>✅</span> Profile Secure</div>
+        <div class="card-body"><button class="btn btn-success full-width" onclick="getProfileSecure()">Lihat Profile (Secure)</button><br><small>Gunakan token dari login</small></div></div>
+    </div>
+    <div class="response-grid mt-8"><pre id="crypto-vuln-resp" class="response-box vuln-response">...</pre><pre id="crypto-secure-resp" class="response-box secure-response">...</pre></div>
+  </div>
+  <div class="owasp-section">
+    <h3 class="section-title">🏗️ A06 — Insecure Design (Reset Password Rate Limit)</h3>
+    <div class="side-by-side">
+      <div class="demo-card vulnerable small-card"><div class="card-header vulnerable-header"><span>⚠️</span> No Rate Limit</div>
+        <div class="card-body">
+          <input type="text" id="reset-email" value="budi@fifgroup.com" class="input-field">
+          <input type="text" id="reset-otp" value="123456" placeholder="OTP" class="input-field mt-4">
+          <button class="btn btn-danger full-width mt-8" onclick="resetPasswordVuln()">Reset (Vulnerable)</button></div></div>
+      <div class="demo-card secure small-card"><div class="card-header secure-header"><span>✅</span> Rate Limited</div>
+        <div class="card-body">
+          <input type="text" id="reset-email-s" value="budi@fifgroup.com" class="input-field">
+          <input type="text" id="reset-otp-s" value="999999" placeholder="OTP salah — klik 6x!" class="input-field mt-4">
+          <button class="btn btn-success full-width mt-8" onclick="resetPasswordSecure()">Reset (Secure)</button></div></div>
+    </div>
+    <div class="response-grid mt-8"><pre id="reset-vuln-resp" class="response-box vuln-response">...</pre><pre id="reset-secure-resp" class="response-box secure-response">...</pre></div>
+  </div>
+  <div class="owasp-section">
+    <h3 class="section-title">💥 A10 — Mishandling Exceptional Conditions</h3>
+    <div class="side-by-side">
+      <div class="demo-card vulnerable small-card"><div class="card-header vulnerable-header"><span>⚠️</span> Stack Trace Exposed</div>
+        <div class="card-body">
+          <div class="input-row"><input type="text" id="calc-amount" value="100" class="input-field"><span style="padding:0 8px">÷</span><input type="text" id="calc-divisor" value="0" class="input-field"></div>
+          <small>Coba: divisor=0 atau divisor=abc</small>
+          <button class="btn btn-danger full-width mt-8" onclick="calculateVuln()">Hitung (Vuln)</button></div></div>
+      <div class="demo-card secure small-card"><div class="card-header secure-header"><span>✅</span> Handled Gracefully</div>
+        <div class="card-body">
+          <div class="input-row"><input type="text" id="calc-amount-s" value="100" class="input-field"><span style="padding:0 8px">÷</span><input type="text" id="calc-divisor-s" value="0" class="input-field"></div>
+          <small>Error ditangani dengan pesan yang tepat</small>
+          <button class="btn btn-success full-width mt-8" onclick="calculateSecure()">Hitung (Secure)</button></div></div>
+    </div>
+    <div class="response-grid mt-8"><pre id="calc-vuln-resp" class="response-box vuln-response">...</pre><pre id="calc-secure-resp" class="response-box secure-response">...</pre></div>
+  </div>
+</div>
+
+<div id="tab-upload" class="tab-content">
+  <div class="demo-header"><h2>📁 Security Testing — File Upload Attack</h2></div>
+  <div class="side-by-side">
+    <div class="demo-card vulnerable">
+      <div class="card-header vulnerable-header"><span class="icon">⚠️</span><div><h3>Upload VULNERABLE</h3><small>POST /api/vulnerable/upload</small></div></div>
+      <div class="card-body">
+        <div class="attack-hint"><strong>🎯 Coba upload:</strong><ul><li>File .php, .exe, .sh</li><li>File ukuran >5MB</li></ul></div>
+        <div class="form-group"><label>Pilih file (coba .exe atau file besar)</label><input type="file" id="upload-vuln-file" class="input-file"></div>
+        <button class="btn btn-danger full-width" onclick="uploadVulnerable()">Upload (Vulnerable)</button>
+      </div>
+    </div>
+    <div class="demo-card secure">
+      <div class="card-header secure-header"><span class="icon">✅</span><div><h3>Upload SECURE</h3><small>POST /api/secure/upload</small></div></div>
+      <div class="card-body">
+        <div class="success-hint"><strong>✅ Validasi:</strong><ul><li>Hanya JPG, PNG, PDF</li><li>Maks 5MB</li><li>Extension validation</li></ul></div>
+        <div class="form-group"><label>Pilih file (hanya JPG/PNG/PDF maks 5MB)</label><input type="file" id="upload-secure-file" accept=".jpg,.jpeg,.png,.pdf"></div>
+        <button class="btn btn-success full-width" onclick="uploadSecure()">Upload (Secure)</button>
+      </div>
+    </div>
+  </div>
+  <div class="response-section"><div class="response-grid">
+    <div><pre id="upload-vuln-resp" class="response-box vuln-response">Pilih file dan klik upload...</pre></div>
+    <div><pre id="upload-secure-resp" class="response-box secure-response">Pilih file dan klik upload...</pre></div>
+  </div></div>
+</div>
+
+<div id="tab-observability" class="tab-content">
+  <div class="demo-header"><h2>📊 Observability Triangle + Performance</h2><p class="demo-desc">Logs · Metrics · Traces — dan Performance Testing</p></div>
+  <div class="obs-grid">
+    <div class="obs-card">
+      <h3>📝 LOGS</h3><p>Trigger request untuk generate structured logs dengan Correlation ID</p>
+      <button class="btn btn-primary" onclick="triggerTrace()">🔍 Demo Trace Request</button>
+      <pre id="trace-response" class="response-box neutral-response mt-8">Klik untuk melihat trace...</pre>
+    </div>
+    <div class="obs-card">
+      <h3>📈 METRICS</h3><p>Generate traffic untuk dilihat di Grafana dashboard</p>
+      <div class="input-row"><input type="number" id="metrics-count" value="20" class="input-field" style="width:80px"><span> requests</span></div>
+      <button class="btn btn-primary mt-8" onclick="triggerMetrics()">⚡ Generate Traffic</button>
+      <pre id="metrics-response" class="response-box neutral-response mt-8">Klik untuk generate traffic...</pre>
+    </div>
+    <div class="obs-card">
+      <h3>⚡ PERFORMANCE</h3><p>Test response time — lihat P50 vs P99</p>
+      <button class="btn btn-primary" onclick="runSlowQuery()">🐌 Test Slow Query</button>
+      <button class="btn btn-secondary mt-4" onclick="runPing()">⚡ Test Fast (Ping)</button>
+      <pre id="perf-response" class="response-box neutral-response mt-8">Klik untuk test...</pre>
+    </div>
+  </div>
+  <div class="monitoring-links"><h3>🔗 Monitoring Tools</h3>
+    <div class="links-grid">
+      <a href="http://localhost:3000" target="_blank" class="monitor-link grafana"><span>📊</span><div><strong>Grafana</strong><small>localhost:3000</small></div></a>
+      <a href="http://localhost:9090" target="_blank" class="monitor-link prometheus"><span>🔥</span><div><strong>Prometheus</strong><small>localhost:9090</small></div></a>
+      <a href="http://localhost:8080/actuator/health" target="_blank" class="monitor-link health"><span>❤️</span><div><strong>Health Check</strong><small>/actuator/health</small></div></a>
+      <a href="http://localhost:8080/actuator/prometheus" target="_blank" class="monitor-link metrics"><span>📉</span><div><strong>Metrics Raw</strong><small>/actuator/prometheus</small></div></a>
+      <a href="http://localhost:8080/h2-console" target="_blank" class="monitor-link h2db"><span>🗄️</span><div><strong>H2 Console</strong><small>localhost:8080/h2-console</small></div></a>
+    </div>
+  </div>
+</div>
+
+</main>
+<div id="toast" class="toast hidden"></div>
+<script src="js/app.js"></script>
+</body>
+</html>

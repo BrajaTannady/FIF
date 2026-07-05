@@ -1,0 +1,28 @@
+version: '3.8'
+services:
+  prometheus:
+    image: prom/prometheus:v2.45.0
+    container_name: fif-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - fif-network
+  grafana:
+    image: grafana/grafana:10.0.0
+    container_name: fif-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+    networks:
+      - fif-network
+networks:
+  fif-network:
+    driver: bridge

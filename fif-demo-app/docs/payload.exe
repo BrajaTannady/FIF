@@ -1,0 +1,4 @@
+Ini BUKAN file executable asli.
+Ini hanya file teks biasa yang diberi ekstensi .exe untuk keperluan demo training
+Security Testing - File Upload Attack (menunjukkan endpoint vulnerable menerima
+ekstensi berbahaya tanpa validasi).
